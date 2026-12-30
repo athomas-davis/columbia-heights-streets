@@ -1,0 +1,23 @@
+name: Street figures
+on:
+  schedule: [{ cron: '10 11 * * *' }]
+  workflow_dispatch:
+permissions: { contents: write }
+concurrency: streets
+jobs:
+  read:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: node scripts/refresh.js
+      - run: |
+          git config user.name "street figures"
+          git config user.email "actions@users.noreply.github.com"
+          git add data
+          git diff --cached --quiet && exit 0
+          git commit -m "Street figures"
+          git pull --rebase -q
+          git push
