@@ -41,18 +41,20 @@ const dcday = t => new Date(t).toLocaleDateString('en-CA', { timeZone: 'America/
   const gap = (a, b) => { const p = m(a.x, a.y), q = m(b.x, b.y); return hyp(p[0] - q[0], p[1] - q[1]); }, sites = sig.slice();
   const cap = s => s.toLowerCase().replace(/\b([a-z])/g, c => c.toUpperCase()).replace(/(\d)(St|Nd|Rd|Th)\b/g, (_, d, t) => d + t.toLowerCase());
   sites.forEach(s => { s.pts = [[s.x, s.y]]; }); const words = n => n.toUpperCase().replace(/\b(ST|RD|AVE|PL|NW)\b/g, ' ').split(/[&,]/).map(w => w.trim()).filter(Boolean);
-  (await rows(SRC.corners, '', '*', true, box)).filter(f => f.geometry).map(f => ({ n: tidy(f.attributes.INTERSECTIONNAME), x: r5(f.geometry.x != null ? f.geometry.x : f.geometry.points[0][0]), y: r5(f.geometry.y != null ? f.geometry.y : f.geometry.points[0][1]) })).filter(c => c.n && here(c.x, c.y) && !/ALLEY|DRIVEWAY|RAMP/i.test(c.n)).forEach(c => {
+  // every corner has a key, and DC's crash records name the nearest corner by that key. AWAY holds corners outside the neighborhood; ALLEY holds ones that are not street corners
+  const siteOf = {}, AWAY = {}, ALLEY = {}, wide = [box[0] - .002, box[1] - .002, box[2] + .002, box[3] + .002];
+  (await rows(SRC.corners, '', '*', true, wide)).filter(f => f.geometry).map(f => ({ key: f.attributes.INTERSECTIONKEY, n: tidy(f.attributes.INTERSECTIONNAME), x: r5(f.geometry.x != null ? f.geometry.x : f.geometry.points[0][0]), y: r5(f.geometry.y != null ? f.geometry.y : f.geometry.points[0][1]) })).filter(c => { if (!c.n || /ALLEY|DRIVEWAY|RAMP/i.test(c.n)) { ALLEY[c.key] = 1; return false; } if (!here(c.x, c.y)) { AWAY[c.key] = 1; return false; } return true; }).forEach(c => {
     const p = { name: cap(c.n.replace(/ NW\b/g, '')), x: c.x, y: c.y, signal: 0, pts: [[c.x, c.y]] }, w = words(p.name), d = s => Math.min(...s.pts.map(q => gap({ x: q[0], y: q[1] }, p)));
     const same = sites.find(s => d(s) <= (s.signal ? 38 : 22)) || sites.find(s => { const t = words(s.name); return d(s) <= 95 && w.every(q => t.includes(q)); });
-    if (same) same.pts.push([c.x, c.y]); else sites.push(p); });
+    if (same) same.pts.push([c.x, c.y]); else sites.push(p); siteOf[c.key] = same || p; });
   sites.forEach(s => { s.smd = touch(s.x, s.y, 25); s.hurt = 0; s.walk = 0; s.bike = 0; s.car = 0; s.bad = 0; s.dead = 0; });
   say('signals ' + sig.length + ', corners ' + sites.length);
 
   // DC pins crashes to the middle of the street, which is also where the ANC's lines run. So a crash within 20 meters of a line counts, for every district it touches.
   // crashes since 2016; people hurt, by how they were travelling
-  const K = { walk: 'PEDESTRIAN', bike: 'BICYCLIST', car: 'DRIVER', ride: 'PASSENGER', other: 'OTHER' }, f = ['OBJECTID', 'CRIMEID', 'REPORTDATE', 'LATITUDE', 'LONGITUDE', 'SPEEDING_INVOLVED', 'DRIVERSIMPAIRED']; Object.values(K).forEach(k => ['FATAL', 'MAJORINJURIES', 'MINORINJURIES'].forEach(p => f.push(p + (/^[PO][AT]/.test(k) ? '' : '_') + k)));
+  const K = { walk: 'PEDESTRIAN', bike: 'BICYCLIST', car: 'DRIVER', ride: 'PASSENGER', other: 'OTHER' }, f = ['OBJECTID', 'CRIMEID', 'REPORTDATE', 'LATITUDE', 'LONGITUDE', 'SPEEDING_INVOLVED', 'DRIVERSIMPAIRED', 'NEARESTINTKEY']; Object.values(K).forEach(k => ['FATAL', 'MAJORINJURIES', 'MINORINJURIES'].forEach(p => f.push(p + (/^[PO][AT]/.test(k) ? '' : '_') + k)));
   const raw = (await rows(SRC.crashes, "REPORTDATE >= DATE '2016-01-01'", f.join(), false, box)).map(q => q.attributes), seen = new Set(), now = new Date(), Y = +dcday(now).slice(0, 4), first = Y - 5; o.year = Y; o.first = first; o.years = {}; o.crashes = []; o.hours = Array.from({ length: 7 }, () => Array(24).fill(0)); o.noted = { n: 0, speed: 0, impaired: 0 }; const hurtIds = [];
-  const today = dcday(now).slice(5); let through = 0, twice = 0, lost = 0; o.sofar = { now: null, then: null }; const blank = () => ({ n: 0, hurt: 0, walk: 0, bike: 0, car: 0, other: 0, major: 0, dead: 0 }); const same = { [Y]: blank(), [Y - 1]: blank() }, bySmd = {};
+  const today = dcday(now).slice(5); let through = 0, twice = 0, lost = 0; const how = { named: 0, away: 0, alley: 0, unknown: 0 }; o.sofar = { now: null, then: null }; const blank = () => ({ n: 0, hurt: 0, walk: 0, bike: 0, car: 0, other: 0, major: 0, dead: 0 }); const same = { [Y]: blank(), [Y - 1]: blank() }, bySmd = {};
   raw.forEach(a => { through = Math.max(through, a.REPORTDATE); }); o.through = dcday(through); const cut = o.through.slice(5);
   for (const a of raw) {
     if (seen.has(a.CRIMEID)) { twice++; continue; } seen.add(a.CRIMEID); const x = a.LONGITUDE, y = a.LATITUDE; if (!x || !y) { lost++; continue; }
@@ -61,11 +63,12 @@ const dcday = t => new Date(t).toLocaleDateString('en-CA', { timeZone: 'America/
     if (here(x, y)) { add(o.years[yr] = o.years[yr] || blank()); if (same[yr] && d.slice(5) <= cut) add(same[yr]); if (yr >= first) touch(x, y, EDGE).forEach(id => add(bySmd[id] = bySmd[id] || blank())); }
     if (!hurt || yr < first || !here(x, y)) continue;
     const lt = new Date(new Date(a.REPORTDATE).toLocaleString('en-US', { timeZone: 'America/New_York' })); o.hours[lt.getDay()][lt.getHours()]++; o.noted.n++; if (a.SPEEDING_INVOLVED > 0) o.noted.speed++; if (a.DRIVERSIMPAIRED > 0) o.noted.impaired++; hurtIds.push(a.CRIMEID);
-    let best = null, bd = 36; sites.forEach(s => { const e = Math.min(...s.pts.map(q => gap({ x: q[0], y: q[1] }, { x, y }))); if (e < bd) { bd = e; best = s; } });
+    // count toward the nearest corner, however far, the way DDOT does. Use the corner DC's record names; measure only when it names an alley or a corner DC no longer lists
+    const nk = a.NEARESTINTKEY; let best = siteOf[nk] || null, bd = 1e9; how[best ? 'named' : AWAY[nk] ? 'away' : ALLEY[nk] ? 'alley' : 'unknown']++; if (!best && !AWAY[nk]) sites.forEach(s => { const e = Math.min(...s.pts.map(q => gap({ x: q[0], y: q[1] }, { x, y }))); if (e < bd) { bd = e; best = s; } });
     if (best) { best.hurt++; if (w) best.walk++; if (b) best.bike++; if (c) best.car++; if (maj + dead) best.bad++; if (dead) best.dead++; }
     o.crashes.push([r5(x), r5(y), d.slice(0, 7), w, b, c, u, dead ? 3 : maj ? 2 : 1, touch(x, y, EDGE), best ? sites.indexOf(best) : -1]);
   }
-  o.sofar = { now: same[Y], then: same[Y - 1] }; o.bySmd = bySmd; sites.forEach(s => { delete s.pts; }); o.sites = sites; say('crashes read ' + raw.length + ', repeated ' + twice + ', no location ' + lost + ', with injuries since ' + first + ': ' + o.crashes.length + ', through ' + o.through);
+  o.sofar = { now: same[Y], then: same[Y - 1] }; o.bySmd = bySmd; sites.forEach(s => { delete s.pts; }); o.sites = sites; say('nearest corner ' + JSON.stringify(how)); say('crashes read ' + raw.length + ', repeated ' + twice + ', no location ' + lost + ', with injuries since ' + first + ': ' + o.crashes.length + ', through ' + o.through);
 
   // ages of the people hurt, only as totals
   const MODE = { Pedestrian: 'walk', Bicyclist: 'bike', Driver: 'car', Passenger: 'car' }, AGES = [15, 25, 35, 45, 65, 200], ages = { walk: Array(7).fill(0), bike: Array(7).fill(0), car: Array(7).fill(0), other: Array(7).fill(0) };
