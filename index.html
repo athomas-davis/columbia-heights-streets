@@ -7,12 +7,12 @@
 <link rel="icon" href="img/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="css/fonts.css">
 <link rel="stylesheet" href="css/leaflet.css">
-<link rel="stylesheet" href="css/app.css?v=1">
+<link rel="stylesheet" href="css/app.css?v=2">
 </head><body>
 <a class="skip" href="#top">Skip to content</a>
 <div class="hubbar"><div class="wrap"><a href="https://columbiaheightsdata.com/"><svg viewBox="0 0 24 24" width="19" height="19" aria-hidden="true"><path d="M3 11.5 12 4l9 7.500M5.500 9.700V20h4.700v-5.500h3.600V20h4.700V9.700" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linejoin="round" stroke-linecap="round"/></svg><span>Columbia Heights Data home</span></a><span class="hubnote">See all dashboards and neighborhood topics</span></div></div>
 <header class="top"><div class="wrap"><a href="#top" aria-label="Columbia Heights Street Safety, top of page"><img src="img/logo-reversed.svg?v=2" alt="Columbia Heights Data, Street Safety" height="70"></a>
-<nav aria-label="Sections"><a href="#maps">Map</a><a href="#when">When and who</a><a href="#crossings">Crossings</a><a href="#sidewalks">Sidewalks</a><a href="#speed">Speed</a><a href="#bikes">Bikes and buses</a><a href="#work">Planned work</a><a href="#districts">Districts</a></nav></div></header>
+<nav aria-label="Sections"><a href="#maps">Map</a><a href="#vision">Vision Zero</a><a href="#when">When and who</a><a href="#crossings">Crossings</a><a href="#sidewalks">Sidewalks</a><a href="#speed">Speed</a><a href="#bikes">Bikes and buses</a><a href="#work">Planned work</a><a href="#districts">Districts</a></nav></div></header>
 <main id="top">
 <section class="hero"><div class="wrap"><div class="say"><h1><span>Columbia Heights</span>Street Safety</h1><div class="rulebar"></div><p>Where people get hurt, what protects them at each crossing, and what is being fixed.</p>
 <div class="look"><label for="q">Look up an address</label><input id="q" type="text" autocomplete="off" spellcheck="false" placeholder="Try 3100 14th Street" role="combobox" aria-expanded="false" aria-controls="hits" aria-autocomplete="list"><ul id="hits" role="listbox" aria-label="Matching addresses"></ul></div><div class="found" id="found" aria-live="polite"></div></div>
@@ -21,17 +21,18 @@
 <section class="glance"><div class="wrap" id="glance"></div></section>
 <section class="sec" id="maps"><div class="wrap"><h2 class="big">Street map</h2><p class="lead">Choose what to see. Click anything on the map for details.</p><div class="pickl" id="layers" role="group" aria-label="Choose a map"></div><div class="atlas"><div class="fig"><div id="map" role="region" aria-label="Map of Columbia Heights streets. The same information is in the tables on this page."></div></div><div class="panel" id="panel"></div></div></div></section>
 <section class="sec tint" id="years"><div class="wrap"><h2 class="big">People hurt, year by year</h2><p class="lead" id="yearlead"></p><div class="chart" id="yearchart"></div><div class="yt"><div id="yeartable"></div><div><h3>Compared with the whole city</h3><div id="citytable"></div></div></div></div></section>
-<section class="sec" id="when"><div class="wrap"><h2 class="big">When and who</h2><p class="lead" id="whenlead"></p><div id="whens"></div></div></section>
-<section class="sec tint" id="crossings"><div class="wrap"><h2 class="big">Crossings</h2><p class="lead" id="crosslead"></p><div id="crosstable"></div></div></section>
-<section class="sec" id="sidewalks"><div class="wrap"><h2 class="big">Sidewalks</h2><p class="lead" id="walklead"></p><div id="walks"></div></div></section>
-<section class="sec tint" id="speed"><div class="wrap"><h2 class="big">Speed and cameras</h2><p class="lead" id="speedlead"></p><div id="speeds"></div></div></section>
-<section class="sec" id="bikes"><div class="wrap"><h2 class="big">Bike and bus lanes</h2><p class="lead" id="bikelead"></p><div id="bikeplans"></div><div id="buslanes"></div></div></section>
-<section class="sec tint" id="work"><div class="wrap"><h2 class="big">Planned work</h2><p class="lead" id="worklead"></p><div id="works"></div></div></section>
-<section class="sec" id="asks"><div class="wrap"><h2 class="big">What neighbors have asked for</h2><p class="lead" id="asklead"></p><div id="asktable"></div></div></section>
+<section class="sec" id="vision"><div class="wrap"><h2 class="big">Is DC keeping its promise?</h2><p class="lead" id="visionlead"></p><div id="visions"></div></div></section>
+<section class="sec tint" id="when"><div class="wrap"><h2 class="big">When and who</h2><p class="lead" id="whenlead"></p><div id="whens"></div></div></section>
+<section class="sec" id="crossings"><div class="wrap"><h2 class="big">Crossings</h2><p class="lead" id="crosslead"></p><div id="crosstable"></div></div></section>
+<section class="sec tint" id="sidewalks"><div class="wrap"><h2 class="big">Sidewalks</h2><p class="lead" id="walklead"></p><div id="walks"></div></div></section>
+<section class="sec" id="speed"><div class="wrap"><h2 class="big">Speed and cameras</h2><p class="lead" id="speedlead"></p><div id="speeds"></div></div></section>
+<section class="sec tint" id="bikes"><div class="wrap"><h2 class="big">Bike and bus lanes</h2><p class="lead" id="bikelead"></p><div id="bikeplans"></div><div id="buslanes"></div></div></section>
+<section class="sec" id="work"><div class="wrap"><h2 class="big">Planned work</h2><p class="lead" id="worklead"></p><div id="works"></div></div></section>
+<section class="sec tint" id="asks"><div class="wrap"><h2 class="big">What neighbors have asked for</h2><p class="lead" id="asklead"></p><div id="asktable"></div></div></section>
 <section class="sec" id="districts"><div class="wrap"><h2 class="big">By district</h2><p class="lead" id="smdlead"></p><div id="smds"></div></div></section>
 <section class="sec" id="about"><div class="wrap note"><h2>About these numbers</h2><div id="notes"></div></div></section>
 </main>
 <footer><div class="wrap"><img src="img/anc1a.png" alt="Advisory Neighborhood Commission 1A" width="84" height="84"><p>Advisory Neighborhood Commission 1A<br>Columbia Heights, Washington, DC<br><a href="https://www.anc1a.org">anc1a.org</a></p><p>Figures come from DC agencies. See also <a href="https://columbiaheightsdata.com/">Columbia Heights Data</a>.</p></div></footer>
 <div id="tip" hidden></div>
-<script src="js/leaflet.js"></script><script src="js/app.js?v=1"></script>
+<script src="js/leaflet.js"></script><script src="js/app.js?v=2"></script>
 </body></html>
