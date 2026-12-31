@@ -69,7 +69,7 @@ const dcday = t => new Date(t).toLocaleDateString('en-CA', { timeZone: 'America/
     if (best) { best.hurt++; if (w) best.walk++; if (b) best.bike++; if (c) best.car++; if (maj + dead) best.bad++; if (dead) best.dead++; }
     o.crashes.push([r5(x), r5(y), d.slice(0, 7), w, b, c, u, dead ? 3 : maj ? 2 : 1, touch(x, y, EDGE), best ? sites.indexOf(best) : -1]);
   }
-  o.sofar = { now: same[Y], then: same[Y - 1] }; o.bySmd = bySmd; sites.forEach(s => { delete s.pts; }); o.sites = sites; say('nearest corner ' + JSON.stringify(how)); say('crashes read ' + raw.length + ', repeated ' + twice + ', no location ' + lost + ', with injuries since ' + first + ': ' + o.crashes.length + ', through ' + o.through);
+  o.sofar = { now: same[Y], then: same[Y - 1] }; o.bySmd = bySmd; sites.forEach(s => { delete s.pts; }); o.sites = sites; o.recorner = how.wrong + how.alley + how.unknown; say('nearest corner ' + JSON.stringify(how)); say('crashes read ' + raw.length + ', repeated ' + twice + ', no location ' + lost + ', with injuries since ' + first + ': ' + o.crashes.length + ', through ' + o.through);
 
   // ages of the people hurt, only as totals
   const MODE = { Pedestrian: 'walk', Bicyclist: 'bike', Driver: 'car', Passenger: 'car' }, AGES = [15, 25, 35, 45, 65, 200], ages = { walk: Array(7).fill(0), bike: Array(7).fill(0), car: Array(7).fill(0), other: Array(7).fill(0) };
