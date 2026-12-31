@@ -54,7 +54,7 @@ const dcday = t => new Date(t).toLocaleDateString('en-CA', { timeZone: 'America/
   // crashes since 2016; people hurt, by how they were travelling
   const K = { walk: 'PEDESTRIAN', bike: 'BICYCLIST', car: 'DRIVER', ride: 'PASSENGER', other: 'OTHER' }, f = ['OBJECTID', 'CRIMEID', 'REPORTDATE', 'LATITUDE', 'LONGITUDE', 'SPEEDING_INVOLVED', 'DRIVERSIMPAIRED', 'NEARESTINTKEY']; Object.values(K).forEach(k => ['FATAL', 'MAJORINJURIES', 'MINORINJURIES'].forEach(p => f.push(p + (/^[PO][AT]/.test(k) ? '' : '_') + k)));
   const raw = (await rows(SRC.crashes, "REPORTDATE >= DATE '2016-01-01'", f.join(), false, box)).map(q => q.attributes), seen = new Set(), now = new Date(), Y = +dcday(now).slice(0, 4), first = Y - 5; o.year = Y; o.first = first; o.years = {}; o.crashes = []; o.hours = Array.from({ length: 7 }, () => Array(24).fill(0)); o.noted = { n: 0, speed: 0, impaired: 0 }; const hurtIds = [];
-  const today = dcday(now).slice(5); let through = 0, twice = 0, lost = 0; const how = { named: 0, away: 0, alley: 0, unknown: 0 }; o.sofar = { now: null, then: null }; const blank = () => ({ n: 0, hurt: 0, walk: 0, bike: 0, car: 0, other: 0, major: 0, dead: 0 }); const same = { [Y]: blank(), [Y - 1]: blank() }, bySmd = {};
+  const today = dcday(now).slice(5); let through = 0, twice = 0, lost = 0; const how = { named: 0, away: 0, wrong: 0, alley: 0, unknown: 0 }; o.sofar = { now: null, then: null }; const blank = () => ({ n: 0, hurt: 0, walk: 0, bike: 0, car: 0, other: 0, major: 0, dead: 0 }); const same = { [Y]: blank(), [Y - 1]: blank() }, bySmd = {};
   raw.forEach(a => { through = Math.max(through, a.REPORTDATE); }); o.through = dcday(through); const cut = o.through.slice(5);
   for (const a of raw) {
     if (seen.has(a.CRIMEID)) { twice++; continue; } seen.add(a.CRIMEID); const x = a.LONGITUDE, y = a.LATITUDE; if (!x || !y) { lost++; continue; }
@@ -63,8 +63,9 @@ const dcday = t => new Date(t).toLocaleDateString('en-CA', { timeZone: 'America/
     if (here(x, y)) { add(o.years[yr] = o.years[yr] || blank()); if (same[yr] && d.slice(5) <= cut) add(same[yr]); if (yr >= first) touch(x, y, EDGE).forEach(id => add(bySmd[id] = bySmd[id] || blank())); }
     if (!hurt || yr < first || !here(x, y)) continue;
     const lt = new Date(new Date(a.REPORTDATE).toLocaleString('en-US', { timeZone: 'America/New_York' })); o.hours[lt.getDay()][lt.getHours()]++; o.noted.n++; if (a.SPEEDING_INVOLVED > 0) o.noted.speed++; if (a.DRIVERSIMPAIRED > 0) o.noted.impaired++; hurtIds.push(a.CRIMEID);
-    // count toward the nearest corner, however far, the way DDOT does. Use the corner DC's record names; measure only when it names an alley or a corner DC no longer lists
-    const nk = a.NEARESTINTKEY; let best = siteOf[nk] || null, bd = 1e9; how[best ? 'named' : AWAY[nk] ? 'away' : ALLEY[nk] ? 'alley' : 'unknown']++; if (!best && !AWAY[nk]) sites.forEach(s => { const e = Math.min(...s.pts.map(q => gap({ x: q[0], y: q[1] }, { x, y }))); if (e < bd) { bd = e; best = s; } });
+    // count toward the nearest corner, however far, the way DDOT does. DC's record names that corner. When it names an alley, a corner DC no longer lists, or one at least 40 meters farther than the closest, the name is a mistake and the closest corner is used
+    const nk = a.NEARESTINTKEY, dist = s => Math.min(...s.pts.map(q => gap({ x: q[0], y: q[1] }, { x, y }))); let best = siteOf[nk] || null;
+    if (AWAY[nk]) how.away++; else { const close = sites.reduce((p, s) => dist(s) < dist(p) ? s : p); if (best && dist(best) - dist(close) < 40) how.named++; else { how[best ? 'wrong' : ALLEY[nk] ? 'alley' : 'unknown']++; best = close; } }
     if (best) { best.hurt++; if (w) best.walk++; if (b) best.bike++; if (c) best.car++; if (maj + dead) best.bad++; if (dead) best.dead++; }
     o.crashes.push([r5(x), r5(y), d.slice(0, 7), w, b, c, u, dead ? 3 : maj ? 2 : 1, touch(x, y, EDGE), best ? sites.indexOf(best) : -1]);
   }
