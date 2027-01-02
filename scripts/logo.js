@@ -2,8 +2,10 @@
 const fs = require('fs'), path = require('path'), lockup = require('./lockup.js'), V = require('./shapes.js'), T = JSON.parse(fs.readFileSync(process.argv[2])), dir = path.join(__dirname, '../img');
 const SK = { color: { a: '#161d38', b: '#a94b1d', line: '#161d38', paper: '#fff', name: '#161d38', data: '#c4472c', sub: '#a94b1d' }, reversed: { a: '#fff', b: '#f8c96f', line: '#f0a83a', paper: '#161d38', name: '#fff', data: '#f0a83a', sub: '#f8c96f' } };
 function mark(s, x0) {
-  const flat = c => ({ body: c, glass: s.paper, tire: c, rim: s.paper, hub: s.paper, frame: c, rider: c, w: 3.4 }), items = [['bus', s.a, .76, 134, 58], ['bike', s.b, .84, 63, 71], ['car', s.a, .76, 93, 41], ['walk', s.b, .84, 30, 72]]; let x = x0, o = '', p = []; const base = 110;
-  items.forEach(([k, c, z, w, h]) => { o += `<g transform="translate(${x.toFixed(1)} ${base}) scale(${z})">${V[k](flat(c))}</g>`; p.push([x + w * z / 2, base - h * z]); x += w * z + 9; });
+  const flat = c => ({ body: c, glass: s.paper, tire: c, rim: s.paper, hub: s.paper, frame: c, rider: c, w: 3.4 }), H = 45, base = 110,
+    // what shows of each figure in shapes.js, line widths included: left, right, top, bottom. Each is scaled to the same height, H, and stands on the same ground line.
+    items = [['bus', s.a, 0, 134, -58, -.75], ['bike', s.b, .3, 63.7, -73.55, .7], ['car', s.a, 2, 91, -41.5, -.65], ['walk', s.b, -1, 31.25, -72, 1]]; let x = x0, o = '', p = [];
+  items.forEach(([k, c, l, r, t, b]) => { const z = H / (b - t), w = (r - l) * z; o += `<g transform="translate(${(x - l * z).toFixed(2)} ${(base - b * z).toFixed(2)}) scale(${z.toFixed(4)})">${V[k](flat(c))}</g>`; p.push([x + w / 2]); x += w + 9; });
   const ys = [40, 28, 34, 12]; p = p.map((q, i) => [q[0] + (i === 3 ? 1 : 0), ys[i]]);
   return { w: x - 9 - x0, svg: `<path d="M${p.map(q => q.map(v => v.toFixed(1)).join(' ')).join('L')}" fill="none" stroke="${s.line}" stroke-width="3.6" stroke-linejoin="round" stroke-linecap="round"/>` + p.map(q => `<circle cx="${q[0].toFixed(1)}" cy="${q[1]}" r="4.8" fill="${s.paper}" stroke="${s.line}" stroke-width="3.2"/>`).join('') + o };
 }
